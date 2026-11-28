@@ -2,7 +2,7 @@
 
 A [Probe](https://github.com/mozership/probe) action that asks a DNS server for the records of a name, and returns what the server answered. Use it to check that a name resolves to the addresses expected, that the MX, SPF, DKIM and DMARC records a mail flow depends on are in place, or that a change to a zone has reached a name server.
 
-It is an [external action](https://probe.linyo.ws/guide/concepts/actions#external-actions), and takes the place of the `dns` action that was built into Probe, with the same parameters and the same result. Probe downloads it the first time a workflow uses it, and runs the executable whose SHA-256 the `action.yml` at the pinned commit names. It needs Probe v1.45.0 or later to be given the name `dns`, which the built-in action had until then; with an earlier Probe, give it another name, such as `lookup`.
+It is an [external action](https://probe.linyo.ws/guide/concepts/actions#external-actions), and takes the place of the `dns` action that was built into Probe, with the same parameters and the same result. Probe downloads it the first time a workflow uses it, and runs the executable whose SHA-256 the `action.yml` at the pinned commit names. It needs Probe v1.45.0 or later, which no longer has the built-in action of that name.
 
 ```yaml
 name: Mail records

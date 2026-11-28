@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/hashicorp/go-hclog v1.6.3
 	github.com/miekg/dns v1.1.73
-	github.com/mozership/probe v1.44.0
+	github.com/mozership/probe v1.45.0
 )
 
 require (

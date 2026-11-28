@@ -35,7 +35,7 @@ jobs:
         uses: mozership/probe-action@831b8b6c6aa0c8a61aa75b58f36a08da5c579e83 # v1.3.0
         with:
           install-only: true
-          version: v1.44.0
+          version: v1.45.0
       # Under --read-only and --allow-host, which the action keeps to. The
       # shell steps that start the server and run Probe again are let run
       # with --allow-action.
