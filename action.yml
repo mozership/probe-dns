@@ -1,0 +1,12 @@
+name: dns
+description: Ask a DNS server for the records of a name, and return what it answered
+guard: [read-only, allow-host]
+params: [name, type, server, protocol, timeout]
+res: [answers, authoritative, protocol, rcode, server, values]
+choices:
+  protocol:
+    values: [udp, tcp, tls]
+    ignore_case: true
+runs:
+  using: binary
+  url: https://github.com/mozership/probe-dns/releases/download/v0.0.0/probe-dns_{os}_{arch}

@@ -1,0 +1,117 @@
+# The end-to-end tests: the action, through Probe, asks the server of
+# e2e/dns-server, which answers for example.test, so the tests depend on no
+# resolver and on no name that someone else keeps. It runs under --read-only
+# and --allow-host, which the action keeps to; the shell steps that start the
+# server and run Probe again are let run with --allow-action. Run it from the
+# repository root, with the action built first, as Probe resolves it before
+# the first job:
+#
+#   go build -o e2e/action/probe-dns . && probe --read-only --allow-host 127.0.0.1 --allow-action shell e2e/workflow.yml
+#
+# E2E_DNS_ADDR is the address the server listens on, and PROBE the probe the
+# last job runs another workflow with, which defaults to the one on PATH.
+name: probe-dns against a DNS server of its own
+
+# The action as it was just built. Probe v1.44 has a dns action built in,
+# whose name a workflow cannot give another action, so it is called lookup.
+actions:
+  lookup: ./action
+
+vars:
+  server: "{{E2E_DNS_ADDR ?? '127.0.0.1:15353'}}"
+  probe: "{{PROBE ?? 'probe'}}"
+
+jobs:
+- name: Start the DNS server
+  id: server
+  steps:
+  # Probe stops a background command when the workflow ends. go run builds
+  # the server first, which the timeout allows for.
+  - name: Start the DNS server
+    uses: shell
+    with:
+      cmd: go run ./e2e/dns-server -addr {{vars.server}}
+      background: true
+      ready:
+        log: listening on
+      timeout: 2m
+    test: status == -1
+
+- name: Records of a name
+  id: records
+  needs: [server]
+  defaults:
+    lookup:
+      server: "{{vars.server}}"
+  steps:
+  - name: The addresses of a name
+    uses: lookup
+    with:
+      name: example.test
+    test: res.rcode == "NOERROR" && "192.0.2.1" in res.values && len(res.values) == 2
+  - name: Where its mail goes
+    uses: lookup
+    with:
+      name: example.test
+      type: MX
+    test: res.answers[0].host == "mail.example.test" && res.answers[0].preference == 10
+  - name: Who may send its mail
+    uses: lookup
+    with:
+      name: example.test
+      type: TXT
+    test: 'any(res.values, {# startsWith "v=spf1"}) && res.values[0] endsWith "-all"'
+  - name: Who may issue its certificates
+    uses: lookup
+    with:
+      name: example.test
+      type: CAA
+    test: res.answers[0].tag == "issue" && res.answers[0].value == "letsencrypt.org"
+  - name: An alias and what it points to
+    uses: lookup
+    with:
+      name: www.example.test
+    test: res.answers[0].type == "CNAME" && res.answers[0].data == "example.test" && res.values == ["192.0.2.1"]
+  - name: The name of an address
+    uses: lookup
+    with:
+      name: 192.0.2.1
+      type: PTR
+    test: res.values == ["example.test"]
+  - name: Over TCP, from the server that holds the zone
+    uses: lookup
+    with:
+      name: example.test
+      type: NS
+      protocol: tcp
+    test: res.authoritative && res.protocol == "tcp" && res.values == ["ns1.example.test"]
+  - name: A name that does not exist
+    uses: lookup
+    with:
+      name: nope.example.test
+    test: status == 1 && res.rcode == "NXDOMAIN" && len(res.answers) == 0
+
+- name: Under the guard
+  needs: [records]
+  steps:
+  # Probe is run again on a workflow that asks the server. A step the guard
+  # refuses ends that run with the exit code 2.
+  - name: A server the run allows is asked, under --read-only too
+    uses: shell
+    with:
+      cmd: "{{vars.probe}} --read-only --allow-host {{vars.server}} e2e/guard.yml"
+      env:
+        E2E_DNS_ADDR: "{{vars.server}}"
+      timeout: 60s
+    test: res.code == 0
+    echo: "{{res.stdout}}{{res.stderr}}"
+
+  - name: A server the run does not allow is refused
+    uses: shell
+    with:
+      cmd: "{{vars.probe}} --allow-host 192.0.2.53 e2e/guard.yml"
+      env:
+        E2E_DNS_ADDR: "{{vars.server}}"
+      timeout: 60s
+    test: res.code == 2 && (res.stdout + res.stderr) contains "is not one the run allows"
+    echo: "{{res.stdout}}{{res.stderr}}"

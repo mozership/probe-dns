@@ -1,0 +1,19 @@
+# Run by e2e/workflow.yml under a guard, against the DNS server it started:
+# the action asks only a server the run allows.
+name: probe-dns under the guard
+
+actions:
+  lookup: ./action
+
+vars:
+  server: "{{E2E_DNS_ADDR}}"
+
+jobs:
+- name: Ask the server
+  steps:
+  - name: The addresses of a name
+    uses: lookup
+    with:
+      name: example.test
+      server: "{{vars.server}}"
+    test: res.rcode == "NOERROR"
