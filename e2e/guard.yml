@@ -3,7 +3,7 @@
 name: probe-dns under the guard
 
 actions:
-  lookup: ./action
+  dns: ./action
 
 vars:
   server: "{{E2E_DNS_ADDR}}"
@@ -12,7 +12,7 @@ jobs:
 - name: Ask the server
   steps:
   - name: The addresses of a name
-    uses: lookup
+    uses: dns
     with:
       name: example.test
       server: "{{vars.server}}"
