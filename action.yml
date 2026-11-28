@@ -4,9 +4,12 @@ guard: [read-only, allow-host]
 params: [name, type, server, protocol, timeout]
 res: [answers, authoritative, protocol, rcode, server, values]
 choices:
-  protocol:
-    values: [udp, tcp, tls]
-    ignore_case: true
+  protocol: {values: [udp, tcp, tls], ignore_case: true}
 runs:
   using: binary
-  url: https://github.com/mozership/probe-dns/releases/download/v0.0.0/probe-dns_{os}_{arch}
+  url: https://github.com/mozership/probe-dns/releases/download/v0.1.0/probe-dns_{os}_{arch}
+  checksums:
+    darwin_amd64: "3dce9e04f072b2703c7422c6ebd97eb1e368698aecc0bc0a26234de35f74bc6f"
+    darwin_arm64: "f4077ffdded60422b559d8c2a3af7beacf612a389933a18a188b946f6e8524e9"
+    linux_amd64: "c002737166b5ad52d117bed88e46df207a66265c747e2623d888ec3c2bbbbc8e"
+    linux_arm64: "3d1d158f083cbd1bc0374996189178a240da9e9c03970f591155517f6e82f0b8"
